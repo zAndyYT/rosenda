@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>¡Feliz Cumpleaños Rosenda!</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Script para intentar habilitar la reproducción automática -->
+    <script>
+      // Crear un contexto de audio al cargar la página
+      window.AudioContext = window.AudioContext || window.webkitAudioContext;
+      window.audioCtx = null;
+      
+      // Detectar si es un dispositivo móvil
+      const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      
+      // Función para intentar iniciar el audio
+      function unlockAudio() {
+        if (!window.audioCtx) {
+          try {
+            window.audioCtx = new AudioContext();
+            
+            // Crear un buffer vacío y reproducirlo
+            const buffer = window.audioCtx.createBuffer(1, 1, 22050);
+            const source = window.audioCtx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(window.audioCtx.destination);
+            source.start(0);
+            
+            // Resumir el contexto de audio si está suspendido
+            if (window.audioCtx.state === 'suspended') {
+              window.audioCtx.resume();
+            }
+            
+            console.log('Audio desbloqueado con éxito');
+          } catch (e) {
+            console.log('Error al desbloquear audio:', e);
+          }
+        }
+      }
+      
+      // Eventos específicos para dispositivos móviles
+      const mobileEvents = ['touchstart', 'touchend'];
+      // Eventos para todos los dispositivos
+      const allEvents = ['mousedown', 'keydown', 'scroll'];
+      
+      // Combinar eventos según el dispositivo
+      const autoplayEvents = isMobileDevice 
+        ? [...mobileEvents, ...allEvents]
+        : allEvents;
+      
+      // Intentar desbloquear el audio en varios eventos
+      autoplayEvents.forEach(event => {
+        document.addEventListener(event, unlockAudio, { once: true });
+      });
+      
+      // Intentar desbloquear el audio inmediatamente
+      unlockAudio();
+      
+      // Crear un elemento de audio oculto y reproducirlo
+      document.addEventListener('DOMContentLoaded', function() {
+        // Esperar un poco para que la página se cargue completamente
+        setTimeout(function() {
+          const silentAudio = new Audio('/audio/b-day.mp3');
+          silentAudio.autoplay = true;
+          silentAudio.loop = true;
+          silentAudio.volume = isMobileDevice ? 1.0 : 0.5; // Volumen máximo en móviles
+          silentAudio.muted = false;
+          silentAudio.setAttribute('playsinline', '');
+          silentAudio.setAttribute('webkit-playsinline', '');
+          document.body.appendChild(silentAudio);
+          
+          // Intentar reproducir
+          const playPromise = silentAudio.play();
+          if (playPromise !== undefined) {
+            playPromise.then(() => {
+              console.log('Reproducción automática exitosa');
+              
+              // Intentar desbloquear el audio nuevamente después de la reproducción exitosa
+              unlockAudio();
+            }).catch(error => {
+              console.log('Error al reproducir audio silencioso:', error);
+              
+              // Intentar con volumen bajo en dispositivos móviles
+              if (isMobileDevice) {
+                silentAudio.volume = 0.1;
+                silentAudio.play().then(() => {
+                  console.log('Reproducción exitosa con volumen bajo');
+                }).catch(e => {
+                  console.log('Error con volumen bajo:', e);
+                  
+                  // Como último recurso, intentar con audio silenciado
+                  silentAudio.muted = true;
+                  silentAudio.play().catch(err => {
+                    console.log('Error incluso con audio silenciado:', err);
+                  });
+                });
+              } else {
+                // En desktop, intentar con audio silenciado
+                silentAudio.muted = true;
+                silentAudio.play().catch(e => {
+                  console.log('Error incluso con audio silenciado:', e);
+                });
+              }
+            });
+          }
+        }, 500); // Esperar 500ms
+      });
+      
+      // Intentar reproducir cuando la página se vuelve visible
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible') {
+          unlockAudio();
+          
+          // Intentar reproducir todos los elementos de audio
+          document.querySelectorAll('audio').forEach(audio => {
+            if (!audio.paused) return;
+            
+            audio.play().catch(e => {
+              console.log('Error al reproducir en visibilitychange:', e);
+            });
+          });
+        }
+      });
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
